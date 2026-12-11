@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidequest NYC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff2d95;--orange:#ff9a3c;--ink:#12051f;--card:#1c0b30cc;--txt:#fff3fa;--green:#3dff9a;--yellow:#ffd23c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--txt);font-family:Inter,system-ui,sans-serif}
+h1,h2,h3,.big{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;letter-spacing:.06em;margin:0}
+.screen{display:none;min-height:100%;padding:24px;max-width:460px;margin:auto;flex-direction:column;justify-content:center;gap:10px}
+.screen.on{display:flex}
+.logo{font-size:32px;background:linear-gradient(90deg,var(--orange),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
+input,select,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid #fff3;background:#0006;color:var(--txt);font:inherit;margin:3px 0}
+.btn{font-family:Oswald;text-transform:uppercase;letter-spacing:.06em;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;background:#fff1;color:var(--txt)}
+.btn.main{background:var(--pink);color:#fff}.btn.go{background:var(--green);color:#052}.btn.on{background:var(--yellow);color:#2a0a4a}
+.hint{font-size:12px;opacity:.7}.sub{font-size:12px;opacity:.75;margin:4px 0 8px}
+#app{display:none;grid-template-columns:400px 1fr;height:100%}#app.on{display:grid}
+aside{background:linear-gradient(180deg,#3b0f5c,#12051f 60%);padding:14px;overflow:auto;border-right:2px solid var(--pink)}
+.money{background:linear-gradient(90deg,var(--pink),var(--orange));border-radius:12px;padding:10px 14px;margin:8px 0}
+.money small{text-transform:uppercase;letter-spacing:.1em;font-size:11px}.money .big{font-size:34px}
+.bar{height:8px;background:#fff2;border-radius:6px;overflow:hidden;margin:6px 0 10px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--yellow))}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid #ff2d9555;border-radius:10px;padding:6px;text-align:center}
+.stat b{font-family:Oswald;font-size:22px;display:block}.stat span{font-size:10px;text-transform:uppercase;opacity:.7}
+.tabs{display:flex;gap:5px;margin-bottom:10px}.tabs .btn{flex:1;padding:7px 4px;font-size:13px}
+.box{background:var(--card);border:1px dashed var(--pink);border-radius:10px;padding:10px;margin-bottom:10px}
+.m{background:var(--card);border-left:4px solid var(--pink);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.m.done{border-color:var(--green);opacity:.8}.m h3{font-size:15px}.m p{margin:4px 0;font-size:13px;opacity:.85}
+.row{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.r{color:var(--green);font-family:Oswald;font-size:16px}
+#mapwrap{position:relative;min-height:320px}#map{position:absolute;inset:0;background:#1a0b2e}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(215deg) saturate(1.6) brightness(.85) contrast(.95)}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 0 14px currentColor;display:flex;align-items:center;justify-content:center}
+.pin b{transform:rotate(45deg);font-family:Oswald;font-size:14px;color:#fff}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1c0b30;color:var(--txt);border:1px solid var(--pink)}
+#route{position:absolute;left:10px;bottom:28px;z-index:1000;display:none;background:#1c0b30f2;border:1px solid var(--yellow);border-radius:10px;padding:8px 10px;max-width:calc(100% - 80px)}
+#route .info{font-family:Oswald;margin-bottom:6px}#route .btn{padding:5px 9px;margin-right:4px}
+#modal,#passed{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#000b;z-index:9999;text-align:center}
+#modal .box{background:#1c0b30;width:min(360px,90%);text-align:left}
+#passed h1{font-size:clamp(40px,10vw,100px);color:var(--yellow);text-shadow:0 0 30px var(--orange)}#passed .big{font-size:44px;color:var(--green)}
+#msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--pink);padding:8px 14px;border-radius:8px;z-index:10000;display:none}
+@media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:45% 55%}#mapwrap{order:-1}aside{border-right:0;border-top:2px solid var(--pink)}}
+</style>
+</head>
+<body>
+<div id="auth" class="screen">
+  <div class="logo big">Sidequest NYC</div><div class="sub">Two players. One city. A thousand side quests.</div>
+  <form id="aF"><input id="aN" placeholder="Your player name"><input id="aE" type="email" placeholder="Email" required><input id="aP" type="password" minlength="6" placeholder="Password (6+ characters)" required>
+  <button class="btn main" style="width:100%;margin-top:6px" id="aB">Create account</button></form>
+  <button class="btn" id="aT">Already registered? Sign in</button><div class="hint" id="aM"></div>
+</div>
+<div id="crew" class="screen">
+  <div class="logo big">Find your co-pilot</div>
+  <form id="cF" class="box"><h3>Create a crew</h3><input id="cN" placeholder="Crew name (e.g. The New Yorkers)"><button class="btn main">Create shared world</button></form>
+  <form id="jF" class="box"><h3>Join your partner</h3><input id="jC" placeholder="8-character invite code" required><button class="btn main">Join crew</button></form>
+  <button class="btn" onclick="sb.auth.signOut()">Sign out</button>
+</div>
+<div id="app">
+  <aside>
+    <div id="head"></div>
+    <div class="tabs"><button class="btn on" data-t="home">Safehouse</button><button class="btn" data-t="list">Missions</button><button class="btn" data-t="date">Date</button><button class="btn" data-t="add">+ Add</button></div>
+    <div id="panel"></div>
+  </aside>
+  <div id="mapwrap"><div id="map"></div><div id="route"></div></div>
+</div>
+<div id="modal"><div class="box"><h3 id="mt"></h3><label class="hint">Rating</label><select id="rt"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select><textarea id="nt" rows="3" placeholder="A memory or note…"></textarea><div class="row"><button class="btn main" onclick="finish()">Mission passed</button><button class="btn" onclick="$('#modal').style.display='none'">Cancel</button></div></div></div>
+<div id="passed"><h1>Mission Passed</h1><div class="big" id="pXp"></div></div>
+<div id="msg"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script>
+// ---- CONFIG: your Supabase project (Settings > API). Public/publishable key only! ----
+const SB_URL = "https://jcrcmntdpfuyicqfjnxa.supabase.co/rest/v1/";
+const SB_KEY = "sb_publishable_shmGiNXf1F93WvwT0FV2jQ_HihNGxoz";
+// ---------------------------------------------------------------------------------------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say = t => { const m = $('#msg'); m.textContent = t; m.style.display = 'block'; setTimeout(() => m.style.display = 'none', 3500); };
+const CAT = {EXPLORE:'Explore', FOOD:'Food', DATE:'Date night', HIDDEN:'Hidden gem', COUPLE:'Couple quest', LIFE:'Life'};
+const BORO = ['Manhattan','Brooklyn','Queens','Bronx','Staten Island'];
+// title, category, borough, lat, lng, xp, budget, mood, indoor(1/0), description
+const PLACES = [
+ ['Central Park: Bethesda Terrace','EXPLORE','Manhattan',40.7742,-73.9712,100,'$','chill',0,'Walk the Mall and end at the fountain.'],
+ ['Grand Central Whispering Gallery','HIDDEN','Manhattan',40.7527,-73.9772,80,'$','romantic',1,'Whisper to each other from opposite corners.'],
+ ['Walk the High Line','EXPLORE','Manhattan',40.7480,-74.0048,120,'$','chill',0,'An elevated park built on old rail tracks.'],
+ ['Washington Square Park','EXPLORE','Manhattan',40.7308,-73.9973,80,'$','chill',0,'Street performers, chess players and the arch.'],
+ ['Brooklyn Bridge walk','EXPLORE','Brooklyn',40.7061,-73.9969,150,'$','romantic',0,'Cross on foot, skyline views all the way.'],
+ ['DUMBO: the iconic bridge photo','COUPLE','Brooklyn',40.7033,-73.9903,150,'$','romantic',0,'Find the Manhattan Bridge framed by brick buildings.'],
+ ['Roosevelt Island Tram','EXPLORE','Manhattan',40.7615,-73.9650,150,'$','adventurous',0,'Fly over the East River in a cable car.'],
+ ['Pizza slice in the Village','FOOD','Manhattan',40.7305,-74.0021,100,'$','foodie',1,'Fold it, eat it standing up.'],
+ ['Pastrami at Katz\'s Delicatessen','FOOD','Manhattan',40.7223,-73.9874,150,'$$','foodie',1,'A Lower East Side classic.'],
+ ['Chelsea Market food hall','FOOD','Manhattan',40.7424,-74.0061,100,'$$','foodie',1,'Graze through a dozen stalls.'],
+ ['The Strand Bookstore','HIDDEN','Manhattan',40.7332,-73.9908,120,'$','chill',1,'Pick a book for each other.'],
+ ['Domino Park sunset','DATE','Brooklyn',40.7146,-73.9674,150,'$','romantic',0,'Waterfront sunset with the skyline in front.'],
+ ['Staten Island Ferry','EXPLORE','Staten Island',40.7013,-74.0132,150,'$','adventurous',0,'Ride past the Statue of Liberty.'],
+ ['Unisphere, Flushing Meadows','EXPLORE','Queens',40.7466,-73.8448,120,'$','adventurous',0,'The giant steel globe from the 1964 World\'s Fair.'],
+ ['Arthur Avenue Retail Market','FOOD','Bronx',40.8543,-73.8886,150,'$$','foodie',1,'The real Little Italy of the Bronx.'],
+ ['The Met museum','EXPLORE','Manhattan',40.7794,-73.9632,200,'$$$','chill',1,'Pick one wing and take your time.'],
+ ['Top of the Rock at night','DATE','Manhattan',40.7593,-73.9794,250,'$$$','romantic',0,'The best view with the Empire State in frame.']
+];
+const BR = {'$':1,'$$':2,'$$$':3};
+
+if (!SB_URL) document.body.innerHTML = '<div style="padding:30px;max-width:520px;margin:auto"><h2>Setup needed</h2><p>Open index.html and fill in SB_URL and SB_KEY from your Supabase project.</p></div>';
+const sb = SB_URL ? supabase.createClient(SB_URL, SB_KEY) : null;
+let user = null, profile = null, crew = null, members = [], missions = [], tab = 'home', filter = 'ALL', draft = null, draftMarker = null, wx = null, timer = null;
+const show = id => ['auth','crew','app'].forEach(k => $('#' + k).classList.toggle('on', k === id));
+
+// ---------- auth ----------
+let mode = 'signup';
+$('#aT').onclick = () => { mode = mode === 'signup' ? 'login' : 'signup'; $('#aN').style.display = mode === 'signup' ? '' : 'none'; $('#aB').textContent = mode === 'signup' ? 'Create account' : 'Sign in'; $('#aT').textContent = mode === 'signup' ? 'Already registered? Sign in' : 'Need an account? Sign up'; };
+$('#aF').onsubmit = async e => {
+  e.preventDefault(); const email = $('#aE').value, password = $('#aP').value;
+  const r = mode === 'signup' ? await sb.auth.signUp({email, password, options:{data:{display_name:$('#aN').value || 'Player'}}}) : await sb.auth.signInWithPassword({email, password});
+  $('#aM').textContent = r.error ? r.error.message : (mode === 'signup' && !r.data.session ? 'Check your email to confirm, then sign in.' : '');
+};
+$('#cF').onsubmit = async e => { e.preventDefault(); const {error} = await sb.rpc('create_couple', {p_name:$('#cN').value}); error ? say(error.message) : boot(); };
+$('#jF').onsubmit = async e => { e.preventDefault(); const {error} = await sb.rpc('join_couple', {p_code:$('#jC').value}); error ? say(error.message) : boot(); };
+if (sb) sb.auth.onAuthStateChange((_e, s) => { user = s ? s.user : null; setTimeout(boot, 0); });
+
+async function boot(){
+  if (!user) { show('auth'); return; }
+  const {data} = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  profile = data;
+  if (!profile || !profile.couple_id) { show('crew'); return; }
+  show('app'); initMap(); await load();
+  if (!timer) timer = setInterval(() => { if ($('#app').classList.contains('on')) load(); }, 10000);
+}
+async function load(){
+  const cid = profile.couple_id;
+  const [c, m, ms] = await Promise.all([
+    sb.from('couples').select('*').eq('id', cid).single(),
+    sb.from('profiles').select('id,display_name').eq('couple_id', cid),
+    sb.from('missions').select('*').eq('couple_id', cid).order('created_at', {ascending:false})]);
+  if (c.error) { say(c.error.message); return; }
+  crew = c.data; members = m.data || []; missions = ms.data || [];
+  renderHead(); renderPins(); if (tab === 'home' || tab === 'list') renderPanel();
+}
+
+// ---------- map ----------
+let map, layer, routeLayer;
+function initMap(){
+  if (map) { setTimeout(() => map.invalidateSize(), 200); return; }
+  map = L.map('map', {zoomControl:false}).setView([40.73, -73.98], 11);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(map);
+  layer = L.layerGroup().addTo(map); routeLayer = L.layerGroup().addTo(map);
+  map.on('click', e => { if (tab === 'add') setDraft(e.latlng); });
+  setTimeout(() => map.invalidateSize(), 300); window.addEventListener('resize', () => map.invalidateSize());
+}
+const pin = m => `<div class="pin" style="background:${m.completed_at ? '#3dff9a' : '#ff2d95'};color:${m.completed_at ? '#3dff9a' : '#ff2d95'}"><b>${m.completed_at ? '✓' : '$'}</b></div>`;
+function renderPins(){
+  layer.clearLayers();
+  missions.forEach(m => { if (m.lat == null) return;
+    L.marker([m.lat, m.lng], {icon:L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,30], html:pin(m)})}).addTo(layer)
+     .bindPopup(`<h3>${esc(m.title)}</h3><p>${esc(m.descr)}</p><div class="r">${m.xp} XP</div><div style="margin-top:6px">${act(m)}</div>`); });
+}
+function setDraft(ll){
+  draft = ll; if (draftMarker) map.removeLayer(draftMarker);
+  draftMarker = L.marker(ll, {icon:L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,30], html:pin({})})}).addTo(map);
+  const h = $('#dh'); if (h) h.textContent = '📍 Pin placed at ' + ll.lat.toFixed(4) + ', ' + ll.lng.toFixed(4);
+}
+const fly = id => { const m = missions.find(x => x.id === id); if (m && m.lat != null) map.flyTo([m.lat, m.lng], 16); };
+
+// ---------- routing (free OSM router) ----------
+let routeMode = 'foot', routeTarget = null;
+const MODES = {foot:'🚶 Walk', bike:'🚲 Bike', car:'🚗 Car'};
+function showRoute(html){
+  const b = $('#route'); b.style.display = 'block';
+  b.innerHTML = `<div class="info">${html}</div>` + Object.keys(MODES).map(k => `<button class="btn ${k === routeMode ? 'on' : ''}" onclick="routeTo(routeTarget,'${k}')">${MODES[k]}</button>`).join('') + '<button class="btn" onclick="clearRoute()">Clear</button>';
+}
+function clearRoute(){ routeLayer.clearLayers(); routeTarget = null; $('#route').style.display = 'none'; }
+function routeTo(id, md){
+  const m = missions.find(x => x.id === id); if (!m || m.lat == null) return;
+  routeTarget = id; if (md) routeMode = md; map.closePopup(); showRoute('Finding your position…');
+  navigator.geolocation.getCurrentPosition(async p => {
+    try {
+      const a = p.coords, j = await (await fetch(`https://routing.openstreetmap.de/routed-${routeMode}/route/v1/driving/${a.longitude},${a.latitude};${m.lng},${m.lat}?overview=full&geometries=geojson`)).json();
+      if (!j.routes || !j.routes[0]) { showRoute('No route found'); return; }
+      const r = j.routes[0], pts = r.geometry.coordinates.map(c => [c[1], c[0]]), min = Math.round(r.duration / 60);
+      routeLayer.clearLayers();
+      L.polyline(pts, {color:'#ff2d95', weight:12, opacity:.3}).addTo(routeLayer); L.polyline(pts, {color:'#ffd23c', weight:4}).addTo(routeLayer);
+      L.circleMarker([a.latitude, a.longitude], {radius:8, color:'#fff', weight:3, fillColor:'#3dff9a', fillOpacity:1}).addTo(routeLayer);
+      map.fitBounds(L.polyline(pts).getBounds(), {padding:[60,60]});
+      showRoute(`<b>${esc(m.title)}</b> · ${(r.distance / 1000).toFixed(1)} km · ${min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + min % 60 + ' min'}`);
+    } catch(e) { showRoute('Route failed, try again'); }
+  }, () => showRoute('Allow location access to get a route'), {enableHighAccuracy:true, timeout:10000});
+}
+
+// ---------- actions ----------
+const act = m => (m.completed_at ? '' : `<button class="btn go" onclick="event.stopPropagation();routeTo('${m.id}')">Route</button> <button class="btn main" onclick="event.stopPropagation();openDone('${m.id}')">Done</button> `) + `<button class="btn" onclick="event.stopPropagation();del('${m.id}')">✕</button>`;
+let cur = null;
+function openDone(id){ cur = id; map.closePopup(); $('#mt').textContent = missions.find(m => m.id === id).title; $('#rt').value = 5; $('#nt').value = ''; $('#modal').style.display = 'flex'; }
+async function finish(){
+  const m = missions.find(x => x.id === cur);
+  const {error} = await sb.from('missions').update({completed_by:user.id, completed_at:new Date().toISOString(), rating:+$('#rt').value, note:$('#nt').value.trim()}).eq('id', cur);
+  $('#modal').style.display = 'none'; if (error) { say(error.message); return; }
+  if (routeTarget === cur) clearRoute();
+  $('#pXp').textContent = '+ ' + m.xp + ' XP'; $('#passed').style.display = 'flex'; setTimeout(() => $('#passed').style.display = 'none', 2400); load();
+}
+async function del(id){ if (!confirm('Delete this mission?')) return; const {error} = await sb.from('missions').delete().eq('id', id); error ? say(error.message) : load(); }
+const fromPlace = p => ({title:p[0], category:p[1], borough:p[2], lat:p[3], lng:p[4], xp:p[5], budget:p[6], descr:p[9], couple_id:profile.couple_id});
+async function seed(){ const {error} = await sb.from('missions').insert(PLACES.map(fromPlace)); error ? say(error.message) : (say('NYC starter pack loaded'), load()); }
+async function addPlace(i){
+  const p = PLACES[i], ex = missions.find(m => m.title === p[0]); if (ex) { fly(ex.id); say('Already on your board'); return; }
+  const {error} = await sb.from('missions').insert(fromPlace(p)); error ? say(error.message) : (say('Added to your board'), load());
+}
+
+// ---------- panels ----------
+function renderHead(){
+  const done = missions.filter(m => m.completed_at), xp = done.reduce((s, m) => s + m.xp, 0);
+  const day = Math.min(90, Math.floor((Date.now() - new Date(crew.created_at)) / 864e5) + 1);
+  $('#head').innerHTML = `<div class="logo big">Sidequest NYC</div><div class="sub">${esc(crew.name)} · ${members.map(x => esc(x.display_name)).join(' + ')}</div>
+   <div class="money"><small>Level ${Math.floor(xp / 500) + 1}</small><div class="big">${xp} XP</div></div><div class="bar"><i style="width:${xp % 500 / 5}%"></i></div>
+   <div class="stats"><div class="stat"><b>${missions.length - done.length}</b><span>To do</span></div><div class="stat"><b>${done.length}</b><span>Passed</span></div><div class="stat"><b>${day}/90</b><span>Day</span></div></div>`;
+}
+document.querySelectorAll('.tabs .btn').forEach(b => b.onclick = () => {
+  tab = b.dataset.t; document.querySelectorAll('.tabs .btn').forEach(x => x.classList.toggle('on', x === b));
+  if (tab !== 'add' && draftMarker) { map.removeLayer(draftMarker); draftMarker = null; draft = null; }
+  renderPanel();
+});
+const card = m => `<div class="m ${m.completed_at ? 'done' : ''}" onclick="fly('${m.id}')"><div class="row"><h3>${esc(m.title)}</h3><span class="r">${m.xp} XP</span></div><p>${esc(m.descr)}</p>
+  <div class="row"><span class="hint">${esc(m.borough || '')} · ${CAT[m.category] || esc(m.category)}${m.budget ? ' · ' + m.budget : ''}</span><span>${act(m)}</span></div>
+  ${m.completed_at ? `<p class="hint">${'★'.repeat(m.rating || 0)} ${esc(m.note)}</p>` : ''}</div>`;
+
+function renderPanel(){
+  const P = $('#panel'), open = missions.filter(m => !m.completed_at), done = missions.filter(m => m.completed_at);
+  if (tab === 'home') {
+    const day = open.length ? open[Math.floor(Date.now() / 864e5) % open.length] : null;
+    P.innerHTML = `<h3>Mission of the day</h3>${day ? card(day) : '<div class="box hint">Nothing to do. Add missions!</div>'}
+      ${members.length < 2 ? `<div class="box">Invite your partner with this code: <b style="font-size:20px">${esc(crew.invite_code)}</b></div>` : ''}
+      <h3>Memories</h3>${done.slice(0, 6).map(card).join('') || '<div class="box hint">Completed missions with your ratings and notes will appear here.</div>'}
+      <button class="btn" onclick="sb.auth.signOut()">Sign out</button>`;
+  } else if (tab === 'list') {
+    const shown = missions.filter(m => filter === 'ALL' || m.category === filter);
+    P.innerHTML = `<select id="fc"><option value="ALL">All categories</option>${Object.keys(CAT).map(k => `<option value="${k}" ${k === filter ? 'selected' : ''}>${CAT[k]}</option>`).join('')}</select>
+      ${missions.length ? '' : '<div class="box">Your map is empty. <button class="btn main" onclick="seed()">Load 17 NYC missions</button></div>'}
+      ${shown.sort((a, b) => !!a.completed_at - !!b.completed_at).map(card).join('')}`;
+    $('#fc').onchange = e => { filter = e.target.value; renderPanel(); };
+  } else if (tab === 'date') {
+    P.innerHTML = `<div class="box"><h3>Date generator</h3><div class="hint" id="wx">Checking the weather…</div>
+      <select id="db"><option value="1">Budget: $ (cheap)</option><option value="2">Budget: $$</option><option value="3" selected>Budget: $$$ (treat yourself)</option></select>
+      <select id="dm"><option value="any">Any mood</option><option value="romantic">Romantic</option><option value="chill">Chill</option><option value="foodie">Foodie</option><option value="adventurous">Adventurous</option></select>
+      <button class="btn main" onclick="genDate()">Generate a date</button></div><div id="dres"></div>`;
+    wxLine(); if (!wx) fetchWx();
+  } else {
+    P.innerHTML = `<div class="box"><h3>New mission</h3><div class="hint" id="dh">📍 Tap the map or search an address to place the pin.</div>
+      <input id="q" placeholder="Search an address…" autocomplete="off"><div id="sg"></div>
+      <input id="aT2" placeholder="What should you discover?"><textarea id="aD" rows="2" placeholder="Description"></textarea>
+      <select id="aC">${Object.keys(CAT).map(k => `<option value="${k}">${CAT[k]}</option>`).join('')}</select>
+      <select id="aBo">${BORO.map(b => `<option>${b}</option>`).join('')}</select>
+      <select id="aX"><option value="50">Easy · 50 XP</option><option value="100" selected>Medium · 100 XP</option><option value="150">Hard · 150 XP</option><option value="250">Epic · 250 XP</option></select>
+      <select id="aBu"><option>$</option><option>$$</option><option>$$$</option></select>
+      <button class="btn main" onclick="addMission()">Add to the city</button></div>`;
+    wireSearch();
+  }
+}
+async function addMission(){
+  const t = $('#aT2').value.trim(); if (!t) return say('Give it a title'); if (!draft) return say('Place a pin first');
+  const {error} = await sb.from('missions').insert({couple_id:profile.couple_id, title:t, descr:$('#aD').value.trim(), category:$('#aC').value, borough:$('#aBo').value, xp:+$('#aX').value, budget:$('#aBu').value, lat:draft.lat, lng:draft.lng});
+  if (error) return say(error.message);
+  map.removeLayer(draftMarker); draftMarker = null; draft = null; say('Mission created'); await load(); renderPanel();
+}
+
+// ---------- date generator (weather: Open-Meteo, free, no key) ----------
+async function fetchWx(){ try { const j = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=40.73&longitude=-73.99&current=temperature_2m,precipitation')).json(); wx = j.current; wxLine(); } catch(e) { const w = $('#wx'); if (w) w.textContent = 'Weather unavailable'; } }
+function wxLine(){ const w = $('#wx'); if (w && wx) w.textContent = `NYC now: ${Math.round(wx.temperature_2m)}°C / ${Math.round(wx.temperature_2m * 9 / 5 + 32)}°F · ${wx.precipitation > 0 ? 'rain, indoor ideas first' : 'dry, outdoors welcome'}`; }
+function genDate(){
+  const b = +$('#db').value, md = $('#dm').value, rain = wx && wx.precipitation > 0;
+  let pool = PLACES.map((p, i) => [p, i]).filter(([p]) => BR[p[6]] <= b && (md === 'any' || p[7] === md) && (!rain || p[8]));
+  if (!pool.length) pool = PLACES.map((p, i) => [p, i]).filter(([p]) => BR[p[6]] <= b);
+  const [p, i] = pool[Math.floor(Math.random() * pool.length)];
+  $('#dres').innerHTML = `<div class="m"><div class="row"><h3>${esc(p[0])}</h3><span class="r">${p[6]}</span></div><p>${esc(p[9])}</p><div class="hint">${p[2]} · ${p[7]} · ${p[8] ? 'indoor' : 'outdoor'}</div>
+    <div style="margin-top:6px"><button class="btn main" onclick="addPlace(${i})">Add to missions</button> <button class="btn" onclick="map.flyTo([${p[3]},${p[4]}],15)">Show on map</button> <button class="btn" onclick="genDate()">Another</button></div></div>`;
+  map.flyTo([p[3], p[4]], 14);
+}
+
+// ---------- address autocomplete (Photon, free) ----------
+function wireSearch(){
+  let t, list = [];
+  const lbl = p => [p.name, [p.housenumber, p.street].filter(Boolean).join(' '), p.city].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
+  $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => {
+    const q = $('#q').value.trim(), box = $('#sg'); if (q.length < 3) { box.innerHTML = ''; return; }
+    try {
+      list = (await (await fetch('https://photon.komoot.io/api/?limit=5&lat=40.73&lon=-73.98&q=' + encodeURIComponent(q))).json()).features || [];
+      box.innerHTML = list.map((f, i) => `<div class="m" data-i="${i}" style="padding:6px 10px">${esc(lbl(f.properties))}</div>`).join('');
+      box.querySelectorAll('.m').forEach(d => d.onclick = () => { const f = list[+d.dataset.i], ll = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]); $('#q').value = lbl(f.properties); box.innerHTML = ''; map.flyTo(ll, 17); setDraft(ll); });
+    } catch(e) {}
+  }, 350); });
+}
+</script>
+</body>
+</html>
