@@ -58,6 +58,8 @@ aside{background:linear-gradient(180deg,#3b0f5c,#12051f 60%);padding:14px;overfl
   <div class="logo big">Find your co-pilot</div>
   <form id="cF" class="box"><h3>Create a crew</h3><input id="cN" placeholder="Crew name (e.g. The New Yorkers)"><button class="btn main">Create shared world</button></form>
   <form id="jF" class="box"><h3>Join your partner</h3><input id="jC" placeholder="8-character invite code" required><button class="btn main">Join crew</button></form>
+  <div class="hint" id="dbg"></div>
+  <button class="btn" onclick="boot()">Refresh</button>
   <button class="btn" onclick="sb.auth.signOut()">Sign out</button>
 </div>
 <div id="app">
@@ -107,7 +109,8 @@ const PLACES = [
 const BR = {'$':1,'$$':2,'$$$':3};
 
 if (!SB_URL) document.body.innerHTML = '<div style="padding:30px;max-width:520px;margin:auto"><h2>Setup needed</h2><p>Open index.html and fill in SB_URL and SB_KEY from your Supabase project.</p></div>';
-const sb = SB_URL ? supabase.createClient(SB_URL, SB_KEY) : null;
+// Keep only the origin, so a pasted URL like https://xxx.supabase.co/rest/v1/ still works
+const sb = SB_URL ? supabase.createClient(new URL(SB_URL.trim()).origin, SB_KEY.trim()) : null;
 let user = null, profile = null, crew = null, members = [], missions = [], tab = 'home', filter = 'ALL', draft = null, draftMarker = null, wx = null, timer = null;
 const show = id => ['auth','crew','app'].forEach(k => $('#' + k).classList.toggle('on', k === id));
 
@@ -119,15 +122,15 @@ $('#aF').onsubmit = async e => {
   const r = mode === 'signup' ? await sb.auth.signUp({email, password, options:{data:{display_name:$('#aN').value || 'Player'}}}) : await sb.auth.signInWithPassword({email, password});
   $('#aM').textContent = r.error ? r.error.message : (mode === 'signup' && !r.data.session ? 'Check your email to confirm, then sign in.' : '');
 };
-$('#cF').onsubmit = async e => { e.preventDefault(); const {error} = await sb.rpc('create_couple', {p_name:$('#cN').value}); error ? say(error.message) : boot(); };
-$('#jF').onsubmit = async e => { e.preventDefault(); const {error} = await sb.rpc('join_couple', {p_code:$('#jC').value}); error ? say(error.message) : boot(); };
+$('#cF').onsubmit = async e => { e.preventDefault(); const {error} = await sb.rpc('create_couple', {p_name:$('#cN').value}); error ? (say(error.message), boot()) : boot(); };
+$('#jF').onsubmit = async e => { e.preventDefault(); const {error} = await sb.rpc('join_couple', {p_code:$('#jC').value}); error ? (say(error.message), boot()) : boot(); };
 if (sb) sb.auth.onAuthStateChange((_e, s) => { user = s ? s.user : null; setTimeout(boot, 0); });
 
 async function boot(){
   if (!user) { show('auth'); return; }
-  const {data} = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  const {data, error} = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
   profile = data;
-  if (!profile || !profile.couple_id) { show('crew'); return; }
+  if (!profile || !profile.couple_id) { $('#dbg').textContent = 'Signed in as ' + user.email + ' · ' + (error ? 'Error: ' + error.message : 'profile: ' + JSON.stringify(data)); show('crew'); return; }
   show('app'); initMap(); await load();
   if (!timer) timer = setInterval(() => { if ($('#app').classList.contains('on')) load(); }, 10000);
 }
