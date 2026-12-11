@@ -86,25 +86,37 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const say = t => { const m = $('#msg'); m.textContent = t; m.style.display = 'block'; setTimeout(() => m.style.display = 'none', 3500); };
 const CAT = {EXPLORE:'Explore', FOOD:'Food', DATE:'Date night', HIDDEN:'Hidden gem', COUPLE:'Couple quest', LIFE:'Life'};
 const BORO = ['Manhattan','Brooklyn','Queens','Bronx','Staten Island'];
-// title, category, borough, lat, lng, xp, budget, mood, indoor(1/0), description
+// title, category, borough, lat, lng, xp, budget, mood, indoor(1/0), description, transit, tip, website
 const PLACES = [
- ['Central Park: Bethesda Terrace','EXPLORE','Manhattan',40.7742,-73.9712,100,'$','chill',0,'Walk the Mall and end at the fountain.'],
- ['Grand Central Whispering Gallery','HIDDEN','Manhattan',40.7527,-73.9772,80,'$','romantic',1,'Whisper to each other from opposite corners.'],
- ['Walk the High Line','EXPLORE','Manhattan',40.7480,-74.0048,120,'$','chill',0,'An elevated park built on old rail tracks.'],
- ['Washington Square Park','EXPLORE','Manhattan',40.7308,-73.9973,80,'$','chill',0,'Street performers, chess players and the arch.'],
- ['Brooklyn Bridge walk','EXPLORE','Brooklyn',40.7061,-73.9969,150,'$','romantic',0,'Cross on foot, skyline views all the way.'],
- ['DUMBO: the iconic bridge photo','COUPLE','Brooklyn',40.7033,-73.9903,150,'$','romantic',0,'Find the Manhattan Bridge framed by brick buildings.'],
- ['Roosevelt Island Tram','EXPLORE','Manhattan',40.7615,-73.9650,150,'$','adventurous',0,'Fly over the East River in a cable car.'],
- ['Pizza slice in the Village','FOOD','Manhattan',40.7305,-74.0021,100,'$','foodie',1,'Fold it, eat it standing up.'],
- ['Pastrami at Katz\'s Delicatessen','FOOD','Manhattan',40.7223,-73.9874,150,'$$','foodie',1,'A Lower East Side classic.'],
- ['Chelsea Market food hall','FOOD','Manhattan',40.7424,-74.0061,100,'$$','foodie',1,'Graze through a dozen stalls.'],
- ['The Strand Bookstore','HIDDEN','Manhattan',40.7332,-73.9908,120,'$','chill',1,'Pick a book for each other.'],
- ['Domino Park sunset','DATE','Brooklyn',40.7146,-73.9674,150,'$','romantic',0,'Waterfront sunset with the skyline in front.'],
- ['Staten Island Ferry','EXPLORE','Staten Island',40.7013,-74.0132,150,'$','adventurous',0,'Ride past the Statue of Liberty.'],
- ['Unisphere, Flushing Meadows','EXPLORE','Queens',40.7466,-73.8448,120,'$','adventurous',0,'The giant steel globe from the 1964 World\'s Fair.'],
- ['Arthur Avenue Retail Market','FOOD','Bronx',40.8543,-73.8886,150,'$$','foodie',1,'The real Little Italy of the Bronx.'],
- ['The Met museum','EXPLORE','Manhattan',40.7794,-73.9632,200,'$$$','chill',1,'Pick one wing and take your time.'],
- ['Top of the Rock at night','DATE','Manhattan',40.7593,-73.9794,250,'$$$','romantic',0,'The best view with the Empire State in frame.']
+ ['Central Park: Bethesda Terrace','EXPLORE','Manhattan',40.7742,-73.9712,100,'$','chill',0,'Walk the Mall and end at the fountain under the arcade.','B/C to 72 St, then walk in','Go early on a weekday for the quietest Mall.','https://www.centralparknyc.org'],
+ ['Grand Central Whispering Gallery','HIDDEN','Manhattan',40.7527,-73.9772,80,'$','romantic',1,'Whisper into one corner of the tiled arch and your partner hears you from the opposite one.','4/5/6/7/S to Grand Central-42 St','It is the arched passage outside the Oyster Bar.','https://www.grandcentralterminal.com'],
+ ['Walk the High Line','EXPLORE','Manhattan',40.7480,-74.0048,120,'$','chill',0,'An elevated park built on old rail tracks, with art and city views.','A/C/E/L to 14 St, or 7 to 34 St-Hudson Yards','Walk south to north and finish at Hudson Yards.','https://www.thehighline.org'],
+ ['Washington Square Park','EXPLORE','Manhattan',40.7308,-73.9973,80,'$','chill',0,'Street performers, chess players and the arch.','A/B/C/D/E/F/M to W 4 St','Sit by the fountain and people-watch.',''],
+ ['Brooklyn Bridge walk','EXPLORE','Brooklyn',40.7061,-73.9969,150,'$','romantic',0,'Cross on foot with skyline views the whole way.','4/5/6 to Brooklyn Bridge-City Hall','Walk Manhattan to Brooklyn, then continue to DUMBO.',''],
+ ['DUMBO: the iconic bridge photo','COUPLE','Brooklyn',40.7033,-73.9903,150,'$','romantic',0,'Find the Manhattan Bridge framed by brick warehouses.','F to York St, or A/C to High St','Washington Street between Water and Front is the classic spot.',''],
+ ['Roosevelt Island Tram','EXPLORE','Manhattan',40.7615,-73.9650,150,'$','adventurous',0,'Fly over the East River in a cable car.','Tram station at E 60 St and 2 Ave, or F to Roosevelt Island','It takes standard MTA fares including OMNY. Avoid rush hour for a calm ride.','https://www.rioc.ny.gov/community/transportation/tram'],
+ ['Pizza slice in the Village','FOOD','Manhattan',40.7305,-74.0021,100,'$','foodie',1,'Fold it, eat it standing up.','1 to Christopher St, or A/B/C/D/E/F/M to W 4 St','Order a plain cheese slice first.',''],
+ ['Pastrami at Katz\'s Delicatessen','FOOD','Manhattan',40.7223,-73.9874,150,'$$','foodie',1,'A Lower East Side classic since 1888.','F to Lower East Side-2 Av','Keep the paper ticket they hand you at the door.','https://www.katzsdelicatessen.com'],
+ ['Chelsea Market food hall','FOOD','Manhattan',40.7424,-74.0061,100,'$$','foodie',1,'Graze through a dozen stalls in a former cookie factory.','A/C/E/L to 14 St-8 Av','Pair it with the High Line right next door.','https://www.chelseamarket.com'],
+ ['The Strand Bookstore','HIDDEN','Manhattan',40.7332,-73.9908,120,'$','chill',1,'Pick a book for each other.','N/Q/R/W/4/5/6 to 14 St-Union Sq','Check the rare book room upstairs.','https://www.strandbooks.com'],
+ ['Domino Park sunset','DATE','Brooklyn',40.7146,-73.9674,150,'$','romantic',0,'Waterfront sunset with the Manhattan skyline in front.','L to Bedford Av, or J/M/Z to Marcy Av','Arrive 45 minutes before sunset.',''],
+ ['Staten Island Ferry','EXPLORE','Staten Island',40.7013,-74.0132,150,'$','adventurous',0,'Ride past the Statue of Liberty for free.','1 to South Ferry, or R/W to Whitehall St','Stay on the boat for the round trip and sit on the open deck.','https://www.nyc.gov/html/dot/html/ferrybus/staten-island-ferry.shtml'],
+ ['Unisphere, Flushing Meadows','EXPLORE','Queens',40.7466,-73.8448,120,'$','adventurous',0,'The giant steel globe from the 1964 World\'s Fair.','7 to Mets-Willets Point','Walk the park and spot the old World\'s Fair pavilions.',''],
+ ['Arthur Avenue Retail Market','FOOD','Bronx',40.8543,-73.8886,150,'$$','foodie',1,'The real Little Italy of the Bronx: bakeries, cheese, pasta.','Subway plus a short bus ride: check the MTA trip planner','Browse the shops on the avenue around the market.',''],
+ ['The Met museum','EXPLORE','Manhattan',40.7794,-73.9632,200,'$$$','chill',1,'Pick one wing and take your time.','4/5/6 to 86 St, then walk 3 blocks west','New York State residents pay what they wish. Others pay the listed fee, adults $30 at last check.','https://www.metmuseum.org'],
+ ['Top of the Rock at night','DATE','Manhattan',40.7593,-73.9794,250,'$$$','romantic',0,'A skyline view that includes the Empire State Building.','B/D/F/M to 47-50 Sts-Rockefeller Ctr','Book a slot just before sunset to see day, dusk and night.','https://www.rockefellercenter.com'],
+ ['Little Island on the Hudson','DATE','Manhattan',40.7424,-74.0101,120,'$','romantic',0,'A floating park on piers with gardens and river views.','A/C/E/L to 14 St, then walk west','Go at golden hour and walk the hills.','https://www.littleisland.org'],
+ ['The Cloisters','HIDDEN','Manhattan',40.8649,-73.9317,150,'$$','chill',1,'A medieval museum and gardens at the top of Manhattan.','A to 190 St, then walk through Fort Tryon Park','Combine it with a walk in Fort Tryon Park.','https://www.metmuseum.org'],
+ ['Prospect Park Long Meadow','EXPLORE','Brooklyn',40.6602,-73.9690,100,'$','chill',0,'Brooklyn\'s big green space: picnic, lake and trails.','B/Q to Prospect Park, or F/G to 15 St-Prospect Park','Bring a blanket and snacks.','https://www.prospectpark.org'],
+ ['Brooklyn Botanic Garden','DATE','Brooklyn',40.6694,-73.9625,150,'$$','romantic',0,'Gardens for every season, including the cherry trees in spring.','2/3 to Eastern Pkwy-Brooklyn Museum','Check the website for what is in bloom.','https://www.bbg.org'],
+ ['Coney Island boardwalk','EXPLORE','Brooklyn',40.5749,-73.9859,150,'$','adventurous',0,'Boardwalk, beach, old rides and hot dogs.','D/F/N/Q to Coney Island-Stillwell Av','Walk the boardwalk away from the crowds.',''],
+ ['Green-Wood Cemetery','HIDDEN','Brooklyn',40.6598,-73.9945,120,'$','chill',0,'Hills, monuments and a skyline view from a historic cemetery.','R to 25 St','Climb to the highest point for the harbor view.','https://www.green-wood.com'],
+ ['New York Botanical Garden','DATE','Bronx',40.8623,-73.8770,180,'$$','romantic',0,'Huge gardens, a conservatory and old-growth forest.','Metro-North Harlem Line to Botanical Garden','Check the website for seasonal shows.','https://www.nybg.org'],
+ ['City Island seafood walk','FOOD','Bronx',40.8467,-73.7864,150,'$$','foodie',0,'A small nautical village in the Bronx with waterfront seafood.','6 to Pelham Bay Park, then the Bx29 bus','Walk City Island Avenue and pick a spot with a water view.',''],
+ ['Flushing food crawl','FOOD','Queens',40.7596,-73.8300,150,'$$','foodie',1,'Dumplings, noodles and street snacks around Main Street.','7 to Flushing-Main St','Share small plates at several places instead of one big meal.',''],
+ ['Jackson Heights food walk','FOOD','Queens',40.7478,-73.8910,120,'$','foodie',1,'South Asian, Latin American and more, all within a few blocks.','7 to 74 St-Broadway','Start on 74th Street and follow your nose.',''],
+ ['MoMA PS1','HIDDEN','Queens',40.7453,-73.9473,120,'$$','chill',1,'Contemporary art in a former public school.','E/M to Court Sq, or 7/G to Court Sq','Check the website for events and the courtyard.','https://www.momaps1.org'],
+ ['Snug Harbor Cultural Center','HIDDEN','Staten Island',40.6446,-74.1020,120,'$','chill',0,'A historic campus with gardens, art and harbor-side lawns.','Staten Island Ferry, then the S40 bus','Combine with the ferry ride for a full Staten Island day.','https://www.snug-harbor.org']
 ];
 const BR = {'$':1,'$$':2,'$$$':3};
 
@@ -161,7 +173,7 @@ function renderPins(){
   layer.clearLayers();
   missions.forEach(m => { if (m.lat == null) return;
     L.marker([m.lat, m.lng], {icon:L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,30], html:pin(m)})}).addTo(layer)
-     .bindPopup(`<h3>${esc(m.title)}</h3><p>${esc(m.descr)}</p><div class="r">${m.xp} XP</div><div style="margin-top:6px">${act(m)}</div>`); });
+     .bindPopup(`<h3>${esc(m.title)}</h3><p>${esc(m.descr)}</p>${extra(m)}<div class="r">${m.xp} XP</div><div style="margin-top:6px">${act(m)}</div>`); });
 }
 function setDraft(ll){
   draft = ll; if (draftMarker) map.removeLayer(draftMarker);
@@ -207,8 +219,16 @@ async function finish(){
   $('#pXp').textContent = '+ ' + m.xp + ' XP'; $('#passed').style.display = 'flex'; setTimeout(() => $('#passed').style.display = 'none', 2400); load();
 }
 async function del(id){ if (!confirm('Delete this mission?')) return; const {error} = await sb.from('missions').delete().eq('id', id); error ? say(error.message) : load(); }
-const fromPlace = p => ({title:p[0], category:p[1], borough:p[2], lat:p[3], lng:p[4], xp:p[5], budget:p[6], descr:p[9], couple_id:profile.couple_id});
-async function seed(){ const {error} = await sb.from('missions').insert(PLACES.map(fromPlace)); error ? say(error.message) : (say('NYC starter pack loaded'), load()); }
+const fromPlace = p => ({title:p[0], category:p[1], borough:p[2], lat:p[3], lng:p[4], xp:p[5], budget:p[6], descr:p[9], transit:p[10], tip:p[11], url:p[12], couple_id:profile.couple_id});
+const extra = m => (m.transit ? `<p class="hint">🚇 ${esc(m.transit)}</p>` : '') + (m.tip ? `<p class="hint">💡 ${esc(m.tip)}</p>` : '') + (m.url && /^https?:/.test(m.url) ? `<a class="hint" style="color:var(--yellow)" target="_blank" rel="noopener" href="${esc(m.url)}" onclick="event.stopPropagation()">Website ↗</a>` : '');
+async function seed(){
+  const fresh = PLACES.filter(p => !missions.find(m => m.title === p[0])).map(fromPlace);
+  if (fresh.length) { const {error} = await sb.from('missions').insert(fresh); if (error) return say(error.message); }
+  for (const p of PLACES) { const ex = missions.find(m => m.title === p[0]); if (!ex) continue;
+    const r = fromPlace(p), {error} = await sb.from('missions').update({descr:r.descr, transit:r.transit, tip:r.tip, url:r.url, lat:r.lat, lng:r.lng, borough:r.borough, budget:r.budget}).eq('id', ex.id);
+    if (error) return say(error.message); }
+  say('NYC pack updated: ' + fresh.length + ' new'); load();
+}
 async function addPlace(i){
   const p = PLACES[i], ex = missions.find(m => m.title === p[0]); if (ex) { fly(ex.id); say('Already on your board'); return; }
   const {error} = await sb.from('missions').insert(fromPlace(p)); error ? say(error.message) : (say('Added to your board'), load());
@@ -227,7 +247,7 @@ document.querySelectorAll('.tabs .btn').forEach(b => b.onclick = () => {
   if (tab !== 'add' && draftMarker) { map.removeLayer(draftMarker); draftMarker = null; draft = null; }
   renderPanel();
 });
-const card = m => `<div class="m ${m.completed_at ? 'done' : ''}" onclick="fly('${m.id}')"><div class="row"><h3>${esc(m.title)}</h3><span class="r">${m.xp} XP</span></div><p>${esc(m.descr)}</p>
+const card = m => `<div class="m ${m.completed_at ? 'done' : ''}" onclick="fly('${m.id}')"><div class="row"><h3>${esc(m.title)}</h3><span class="r">${m.xp} XP</span></div><p>${esc(m.descr)}</p>${extra(m)}
   <div class="row"><span class="hint">${esc(m.borough || '')} · ${CAT[m.category] || esc(m.category)}${m.budget ? ' · ' + m.budget : ''}</span><span>${act(m)}</span></div>
   ${m.completed_at ? `<p class="hint">${'★'.repeat(m.rating || 0)} ${esc(m.note)}</p>` : ''}</div>`;
 
@@ -242,8 +262,9 @@ function renderPanel(){
   } else if (tab === 'list') {
     const shown = missions.filter(m => filter === 'ALL' || m.category === filter);
     P.innerHTML = `<select id="fc"><option value="ALL">All categories</option>${Object.keys(CAT).map(k => `<option value="${k}" ${k === filter ? 'selected' : ''}>${CAT[k]}</option>`).join('')}</select>
-      ${missions.length ? '' : '<div class="box">Your map is empty. <button class="btn main" onclick="seed()">Load 17 NYC missions</button></div>'}
-      ${shown.sort((a, b) => !!a.completed_at - !!b.completed_at).map(card).join('')}`;
+      ${missions.length ? '' : '<div class="box">Your map is empty. <button class="btn main" onclick="seed()">Load NYC missions</button></div>'}
+      ${shown.sort((a, b) => !!a.completed_at - !!b.completed_at).map(card).join('')}
+      ${missions.length ? '<button class="btn" onclick="seed()">Update NYC pack (' + PLACES.length + ' places)</button>' : ''}`;
     $('#fc').onchange = e => { filter = e.target.value; renderPanel(); };
   } else if (tab === 'date') {
     P.innerHTML = `<div class="box"><h3>Date generator</h3><div class="hint" id="wx">Checking the weather…</div>
@@ -278,7 +299,7 @@ function genDate(){
   let pool = PLACES.map((p, i) => [p, i]).filter(([p]) => BR[p[6]] <= b && (md === 'any' || p[7] === md) && (!rain || p[8]));
   if (!pool.length) pool = PLACES.map((p, i) => [p, i]).filter(([p]) => BR[p[6]] <= b);
   const [p, i] = pool[Math.floor(Math.random() * pool.length)];
-  $('#dres').innerHTML = `<div class="m"><div class="row"><h3>${esc(p[0])}</h3><span class="r">${p[6]}</span></div><p>${esc(p[9])}</p><div class="hint">${p[2]} · ${p[7]} · ${p[8] ? 'indoor' : 'outdoor'}</div>
+  $('#dres').innerHTML = `<div class="m"><div class="row"><h3>${esc(p[0])}</h3><span class="r">${p[6]}</span></div><p>${esc(p[9])}</p>${extra({transit:p[10], tip:p[11], url:p[12]})}<div class="hint">${p[2]} · ${p[7]} · ${p[8] ? 'indoor' : 'outdoor'}</div>
     <div style="margin-top:6px"><button class="btn main" onclick="addPlace(${i})">Add to missions</button> <button class="btn" onclick="map.flyTo([${p[3]},${p[4]}],15)">Show on map</button> <button class="btn" onclick="genDate()">Another</button></div></div>`;
   map.flyTo([p[3], p[4]], 14);
 }
